@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   const STORAGE_CHANNEL_ID = (process.env.STORAGE_CHANNEL_ID || '').trim();
   const APK_MESSAGE_ID = (process.env.APK_MESSAGE_ID || '').trim();
   const PUBLIC_CHANNEL = (process.env.PUBLIC_CHANNEL || '').trim();
-  const TIKTOK_URL = 'https://' + 'https://tiktok.com' + '@vira.studio.ai';
+  const TIKTOK_URL = 'https://www.tiktok' + '.com/@vira.studio.ai';
 
   const body = req.body || {};
   const message = body.message;
