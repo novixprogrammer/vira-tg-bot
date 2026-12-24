@@ -3,19 +3,19 @@ export default async function handler(req, res) {
     return res.status(200).send('Vira Bot is running');
   }
 
-  const TOKEN = process.env.BOT_TOKEN;
-  const STORAGE_CHANNEL_ID = process.env.STORAGE_CHANNEL_ID;
-  const APK_MESSAGE_ID = process.env.APK_MESSAGE_ID;
-  const PUBLIC_CHANNEL = process.env.PUBLIC_CHANNEL || ''; // например: @твой_канал
+  const TOKEN = (process.env.BOT_TOKEN || '').trim();
+  const STORAGE_CHANNEL_ID = (process.env.STORAGE_CHANNEL_ID || '').trim();
+  const APK_MESSAGE_ID = (process.env.APK_MESSAGE_ID || '').trim();
+  const PUBLIC_CHANNEL = (process.env.PUBLIC_CHANNEL || '').trim();
 
-  const body = req.body;
+  const body = req.body || {};
   const message = body.message;
   const callback = body.callback_query;
 
   const chatId = message?.chat?.id || callback?.message?.chat?.id;
   const userId = message?.from?.id || callback?.from?.id;
 
-  if (!chatId) return res.status(200).send('OK');
+  if (!chatId || !TOKEN) return res.status(200).send('OK');
 
   const tgApi = async (method, payload) => {
     const r = await fetch(`https://telegram.org{TOKEN}/${method}`, {
@@ -26,7 +26,6 @@ export default async function handler(req, res) {
     return r.json();
   };
 
-  // Проверка подписки, если указан PUBLIC_CHANNEL
   const checkSub = async () => {
     if (!PUBLIC_CHANNEL) return true;
     const data = await tgApi('getChatMember', {
