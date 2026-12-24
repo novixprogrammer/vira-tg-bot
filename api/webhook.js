@@ -18,7 +18,8 @@ export default async function handler(req, res) {
   if (!chatId || !TOKEN) return res.status(200).send('OK');
 
   const tgApi = async (method, payload) => {
-    const r = await fetch(`https://telegram.org{TOKEN}/${method}`, {
+    const base = 'https://' + 'api.telegram.org/bot' + TOKEN + '/' + method;
+    const r = await fetch(base, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -63,7 +64,7 @@ export default async function handler(req, res) {
         parse_mode: 'Markdown',
         reply_markup: {
           inline_keyboard: [
-            [{ text: '📢 Подписаться на канал', url: `https://t.me{PUBLIC_CHANNEL.replace('@', '')}` }],
+            [{ text: '📢 Подписаться на канал', url: 'https://' + 't.me/' + PUBLIC_CHANNEL.replace('@', '') }],
             [{ text: '✅ Я подписался — скачать Vira.apk', callback_data: 'check_sub' }],
           ],
         },
