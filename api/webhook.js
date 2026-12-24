@@ -7,6 +7,7 @@ export default async function handler(req, res) {
   const STORAGE_CHANNEL_ID = (process.env.STORAGE_CHANNEL_ID || '').trim();
   const APK_MESSAGE_ID = (process.env.APK_MESSAGE_ID || '').trim();
   const PUBLIC_CHANNEL = (process.env.PUBLIC_CHANNEL || '').trim();
+  const TIKTOK_URL = 'https://tiktok.com';
 
   const body = req.body || {};
   const message = body.message;
@@ -27,7 +28,7 @@ export default async function handler(req, res) {
     return r.json();
   };
 
-  const checkSub = async () => {
+  const checkTgSub = async () => {
     if (!PUBLIC_CHANNEL) return true;
     const data = await tgApi('getChatMember', {
       chat_id: PUBLIC_CHANNEL,
@@ -38,15 +39,26 @@ export default async function handler(req, res) {
   };
 
   if (callback?.data === 'check_sub') {
-    await tgApi('answerCallbackQuery', { callback_query_id: callback.id });
-    const isSub = await checkSub();
-    if (!isSub) {
+    await tgApi('answerCallbackQuery', {
+      callback_query_id: callback.id,
+      text: '🔍 Проверяем подписку...',
+    });
+
+    const isTgSub = await checkTgSub();
+    if (!isTgSub) {
       await tgApi('sendMessage', {
         chat_id: chatId,
-        text: '❌ Подписка пока не найдена. Подпишись на канал и нажми кнопку ещё раз!',
+        text: '❌ Ты ещё не подписался на наш Telegram-канал! Подпишись на обе площадки и нажми кнопку снова.',
       });
       return res.status(200).send('OK');
     }
+
+    await tgApi('sendMessage', {
+      chat_id: chatId,
+      text: '✅ Подписка подтверждена! Отправляю актуальную версию **Vira.apk**...',
+      parse_mode: 'Markdown',
+    });
+
     await tgApi('copyMessage', {
       chat_id: chatId,
       from_chat_id: STORAGE_CHANNEL_ID,
@@ -56,32 +68,27 @@ export default async function handler(req, res) {
   }
 
   if (message?.text === '/start') {
-    const isSub = await checkSub();
-    if (!isSub) {
-      await tgApi('sendMessage', {
-        chat_id: chatId,
-        text: `👋 Привет! Я выдам тебе актуальный **Vira.apk** (ИИ-студия для создания вирусных видео с телефона).\n\nЧтобы забрать файл бесплатно, подпишись на наш канал: ${PUBLIC_CHANNEL}`,
-        parse_mode: 'Markdown',
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: '📢 Подписаться на канал', url: 'https://' + 't.me/' + PUBLIC_CHANNEL.replace('@', '') }],
-            [{ text: '✅ Я подписался — скачать Vira.apk', callback_data: 'check_sub' }],
-          ],
-        },
-      });
-      return res.status(200).send('OK');
+    const buttons = [
+      [{ text: '🎵 Подписаться на TikTok (@vira.studio.ai)', url: TIKTOK_URL }],
+    ];
+
+    if (PUBLIC_CHANNEL) {
+      buttons.push([
+        { text: '📢 Подписаться на Telegram', url: 'https://' + 't.me/' + PUBLIC_CHANNEL.replace('@', '') },
+      ]);
     }
+
+    buttons.push([
+      { text: '✅ Я подписался — скачать Vira.apk', callback_data: 'check_sub' },
+    ]);
 
     await tgApi('sendMessage', {
       chat_id: chatId,
-      text: '🚀 Отправляю актуальную версию **Vira.apk**...',
+      text: '👋 Привет! Я выдам тебе актуальный **Vira.apk** (ИИ-студия для создания вирусных видео с телефона).\n\n🎁 Приложение **100% бесплатное** — просто подпишись на наш TikTok и нажми кнопку ниже:',
       parse_mode: 'Markdown',
-    });
-
-    await tgApi('copyMessage', {
-      chat_id: chatId,
-      from_chat_id: STORAGE_CHANNEL_ID,
-      message_id: Number(APK_MESSAGE_ID),
+      reply_markup: {
+        inline_keyboard: buttons,
+      },
     });
   }
 
